@@ -48,46 +48,6 @@
 
     </style>
 
-    <!-- Profile photo sizing and spacing: overrides style.css without changing other sections. -->
-    <style id="profile-photo-layout">
-        /* Desktop: enlarge the portrait and keep a comfortable gap from the biography. */
-        @media (min-width: 992px) {
-            #dhead #dpic {
-                padding-right: 28px;
-                box-sizing: border-box;
-            }
-            #dhead #dpic img.ppic {
-                width: 300px;
-                height: 300px;
-                max-width: 100%;
-            }
-            #dhead #ddesc {
-                padding-left: 35px;
-            }
-        }
-
-        /* Tablet and mobile: stack the portrait and text neatly. */
-        @media (max-width: 991px) {
-            #dhead #dpic img.ppic {
-                width: 275px;
-                height: 275px;
-                max-width: 80%;
-            }
-            #dhead #ddesc {
-                padding-top: 26px;
-            }
-        }
-
-        /* Small phones: fit the picture within the available width. */
-        @media (max-width: 420px) {
-            #dhead #dpic img.ppic {
-                width: min(75vw, 260px);
-                height: auto;
-                aspect-ratio: 1 / 1;
-            }
-        }
-    </style>
-
 </head>
 
 
@@ -117,18 +77,18 @@
 
             <h1>Nader Nemati</h1>
 
-
             <p class="academic-status">
-                <b>Doctoral Researcher</b><br>
-                University of Turku, Finland
+                <span class="status-role">Doctoral Researcher</span>
+                <span>University of Turku, Finland</span>
+                <span class="status-role">Researcher, Turku PET Centre</span>
+                <span class="status-role">Biomedical AI &amp; Algorithms Developer</span>
             </p>
 
             <h2>
 
-                I develop computational algorithms,
-                data-analysis pipelines, and machine learning
-                methods for medical imaging, physiological
-                signals, and biomedical time-series data.
+                Developing methods for medical imaging,
+                physiological signals, and biomedical
+                time-series data.
 
             </h2>
 
@@ -706,8 +666,11 @@
                     <div class="ccimg">
 
                         <img
-                            src="assets/featured/featured-pet-motion.jpg"
-                            alt="Dynamic cardiac PET motion analysis"
+                            class="research-plot"
+                            src="assets/featured/featured-pet-motion-pca.jpg"
+                            alt="PCA clustering of cardiac PET motion models from the MIC 2026 poster"
+                            loading="lazy"
+                            decoding="async"
                         >
 
                     </div>
@@ -741,6 +704,8 @@
                         <img
                             src="https://static.wixstatic.com/media/76d064_e7c4076781ea4fc09aae46612a5bb3c6~mv2.png/v1/crop/x_0,y_9,w_2688,h_1198/fill/w_980,h_437,al_c,q_90,usm_0.66_1.00_0.01,enc_avif,quality_auto/Untitled-4.png"
                             alt="AI4HOPE official illustration from the project website"
+                            loading="lazy"
+                            decoding="async"
                         >
 
                     </div>
@@ -769,7 +734,9 @@
 
                         <img
                             src="https://upload.wikimedia.org/wikipedia/commons/d/df/12_lead_ECG.jpg"
-                            alt="12-lead ECG printout"
+                            alt="Clinical 12-lead electrocardiogram recording"
+                            loading="lazy"
+                            decoding="async"
                         >
 
                     </div>
@@ -795,8 +762,10 @@
                     <div class="ccimg">
 
                         <img
-                            src="assets/featured/featured-pet-vr.png"
-                            alt="Medical virtual reality visualization"
+                            src="assets/featured/featured-pet-vr-crop.jpg"
+                            alt="Volumetric PET/CT visualization viewed through a VR headset"
+                            loading="lazy"
+                            decoding="async"
                         >
 
                     </div>
@@ -826,7 +795,7 @@
      NEWS
      ========================= -->
 
-<div class="container">
+<div id="news" class="container">
 
     <div class="ctitle">
         news
@@ -836,7 +805,7 @@
     <ul class="nodot">
 
         <li>
-            I've started to persue my doctoral studies at the
+            I've started to pursue my doctoral studies at the
             <a href="https://www.utu.fi/en">University of Turku</a> on
             <time datetime="2027-01-01">1 January 2027</time>.
             My research will focus on machine learning and physiological
@@ -908,14 +877,20 @@
 
         <li>
 
-            2026 Working on a
+            2026/04 Selected as a researcher for the Blue Skies
+            2026 VR-PET project at the Faculty of Medicine,
+            University of Turku, developing immersive 4D PET
+            visualization and analysis workflows.
 
-            <a href="https://github.com/NaderNemati">
-                VR-based PET visualization project
-            </a>
+        </li>
 
-            for immersive inspection of PET/CT data and
-            motion-analysis workflows.
+
+        <li>
+
+            2026/02 Received a research grant from the
+            Finnish Foundation for Cardiovascular Research
+            to support work on motion correction methods
+            for cardiovascular imaging.
 
         </li>
 
@@ -1243,7 +1218,7 @@
      HONORS AND GRANTS
      ========================= -->
 
-<div class="container">
+<div id="honors-grants" class="container">
 
     <div class="ctitle">
         honors and grants
@@ -1255,8 +1230,11 @@
         <div class="pico">
 
             <img
-                src="assets/honor-cardiology-grant.svg"
-                alt="Finnish Foundation for Cardiovascular Research grant"
+                class="honor-logo"
+                src="assets/honors/cardio-research-foundation.png"
+                alt="Finnish Foundation for Cardiovascular Research logo"
+                loading="lazy"
+                decoding="async"
             >
 
         </div>
@@ -1289,8 +1267,11 @@
         <div class="pico">
 
             <img
-                src="assets/honor-blue-skies-vr.svg"
-                alt="Blue Skies VR PET project"
+                class="honor-photo"
+                src="assets/featured/featured-pet-vr-crop.jpg"
+                alt="Blue Skies VR PET/CT visualization and motion-analysis view"
+                loading="lazy"
+                decoding="async"
             >
 
         </div>
@@ -1324,8 +1305,11 @@
         <div class="pico">
 
             <img
-                src="assets/honor-phd-rank.svg"
-                alt="PhD entrance exam rank"
+                class="honor-logo"
+                src="assets/logos/sanjesh-logo.svg"
+                alt="Logo of Iran's National Organization for Educational Testing"
+                loading="lazy"
+                decoding="async"
             >
 
         </div>
@@ -1351,8 +1335,11 @@
         <div class="pico">
 
             <img
-                src="assets/honor-sbu-department-rank.svg"
-                alt="SBU department rank"
+                class="honor-logo"
+                src="assets/logos/sbu-logo.svg"
+                alt="Shahid Beheshti University logo"
+                loading="lazy"
+                decoding="async"
             >
 
         </div>
@@ -1379,8 +1366,11 @@
         <div class="pico">
 
             <img
-                src="assets/honor-cs-ms-top1.svg"
-                alt="Computer Science MSc entrance exam top one percent"
+                class="honor-logo"
+                src="assets/logos/sanjesh-logo.svg"
+                alt="Logo of Iran's National Organization for Educational Testing"
+                loading="lazy"
+                decoding="async"
             >
 
         </div>
@@ -1406,8 +1396,11 @@
         <div class="pico">
 
             <img
-                src="assets/honor-applied-math-top1.svg"
-                alt="Applied Mathematics MSc entrance exam top one percent"
+                class="honor-logo"
+                src="assets/logos/sanjesh-logo.svg"
+                alt="Logo of Iran's National Organization for Educational Testing"
+                loading="lazy"
+                decoding="async"
             >
 
         </div>
@@ -1425,6 +1418,25 @@
         <div class="pend"></div>
 
     </div>
+
+
+    <details class="image-credits">
+        <summary>Image sources and licensing</summary>
+        <p>
+            The cardiac PET plot and cardiovascular foundation mark are cropped from the
+            <a href="https://users.utu.fi/ripekl/mic-2026-poster/" target="_blank" rel="noopener noreferrer">MIC 2026 poster</a>.
+            The AI4HOPE illustration is from the
+            <a href="https://www.ai4hope.eu/" target="_blank" rel="noopener noreferrer">project website</a>.
+            The ECG image is by Peter H. Charlton, licensed under
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+            (<a href="https://commons.wikimedia.org/wiki/File:12_lead_ECG.jpg" target="_blank" rel="noopener noreferrer">source</a>).
+            The Shahid Beheshti University logo is by سیدمحمد شبیری under
+            <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>
+            (<a href="https://commons.wikimedia.org/wiki/File:Sbu-logo.svg" target="_blank" rel="noopener noreferrer">source</a>).
+            The Sanjesh wordmark is public domain and trademarked
+            (<a href="https://commons.wikimedia.org/wiki/File:Sanjesh_logo.svg" target="_blank" rel="noopener noreferrer">source</a>).
+        </p>
+    </details>
 
 </div>
 
