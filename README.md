@@ -2,6 +2,20 @@
 
 Personal academic website of Nader Nemati, hosted with GitHub Pages at <https://nadernemati.github.io/>.
 
+## Research identity and editorial guidelines
+
+The website presents Biomedical AI & Algorithms at Turku PET Centre and doctoral research in Applied Mathematics at the University of Turku.
+
+The five principal research interests are:
+
+- Biomedical AI & Multimodal Learning
+- Physiological Signal Analysis & Foundation Models
+- Computational Medical Imaging & Motion Correction
+- Predictive Modeling for Neurological & Cardiovascular Health
+- Mathematical Modeling & Scientific Computing
+
+Keep the homepage introduction, About section, research landscape previews, featured research, project descriptions, career notes and technical expertise consistent with these themes. Distinguish current biomedical applications from earlier methodological work in financial forecasting, maritime computer vision and privacy-preserving learning. Describe ongoing research and research interests as such; retain original publication titles, venues, dates, links and historical appointments without rewriting their factual record.
+
 ## Maintenance
 
 - `index.html` contains the live page structure, styles, and interactive behavior, including the responsive research map and career timeline.
