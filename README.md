@@ -25,6 +25,12 @@ Keep the homepage introduction, About section, research landscape previews, feat
 - Career logo tiles use fixed dimensions. Hover and keyboard focus may highlight the card, but must not resize or zoom its logo.
 - The full-width hero background fades into the About section's theme background. Keep the final gradient stop synchronized with the `--alt` color in both themes.
 
+## Animated numerical portrait
+
+The hero avatar is generated client-side from the original profile photograph (`photo_2026-12-10_15-09-30.jpg`). The canvas samples a fixed head-and-shoulders crop and foreground silhouette; digit positions, color and opacity encode the photograph's tonal structure. Only digit identities change, at a 950 ms interval with approximately 2.4% of cells selected per tick. The original photograph is unchanged and remains the fallback if canvas rendering is unavailable.
+
+The portrait is resolution-aware, pauses offscreen and in hidden browser tabs, respects the user's reduced-motion preference, and offers a pause/resume button. To adjust animation speed or density, edit `intervalMs` or `changeFraction` in the numerical portrait script in `index.html`. If replacing the source photograph, recalibrate the crop and foreground mask to its dimensions.
+
 ## Visual regression checklist
 
 Check desktop, tablet, and mobile layouts in dark and light mode: header-to-About transition, equal-sized profile buttons, email width, appointment-specific logos, SBU emblem fit, logo stability on hover/focus, and research map/navigation links.
