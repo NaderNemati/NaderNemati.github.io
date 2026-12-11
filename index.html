@@ -136,7 +136,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}.navli
    The portrait itself is the optional motion control; no separate button. */
 .hero{grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:44px;min-height:450px}
 .numeric-avatar{position:relative;display:grid;place-items:center;aspect-ratio:auto;width:100%;max-width:440px;isolation:isolate;overflow:visible}
-.numeric-avatar::before{content:"";position:absolute;inset:-9% -8%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(5,11,22,.99) 0%,rgba(5,11,22,.99) 43%,rgba(5,11,22,.94) 58%,rgba(5,11,22,.64) 71%,transparent 87%);}
+.numeric-avatar::before{content:"";position:absolute;inset:-9% -8%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(5,9,16,1) 0%,rgba(5,9,16,1) 43%,rgba(5,9,16,.96) 58%,rgba(5,9,16,.73) 71%,transparent 87%);}
 .numeric-portrait{position:relative;display:block;width:100%;aspect-ratio:448/508;padding:0;border:0;border-radius:0;background:transparent;overflow:hidden;isolation:isolate;appearance:none;color:inherit;cursor:default}
 .numeric-avatar.is-ready .numeric-portrait{cursor:pointer}
 .numeric-portrait:focus-visible{outline:2px solid #a9d8ff;outline-offset:5px;border-radius:12px}
@@ -263,7 +263,7 @@ if('IntersectionObserver' in window){const links=[...document.querySelectorAll('
     let metrics=[];
     // Fit all ten glyphs into a common cell, with explicit padding on both axes.
     for(let i=0;i<20;i++){
-      g.font='500 '+size+'px '+family;
+      g.font='600 '+size+'px '+family;
       metrics=Array.from({length:10},(_,d)=>g.measureText(String(d)));
       const width=Math.max(...metrics.map(m=>Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight)));
       const ascent=Math.max(...metrics.map(m=>m.actualBoundingBoxAscent));
@@ -277,8 +277,8 @@ if('IntersectionObserver' in window){const links=[...document.querySelectorAll('
     g.textAlign='left';g.textBaseline='alphabetic';
     for(let tone=0;tone<levels;tone++){
       const t=tone/(levels-1);
-      // A restrained blue-to-ivory ramp preserves the face's shadow/highlight contrast.
-      g.fillStyle='rgb('+Math.round(70+185*t)+','+Math.round(127+128*t)+','+Math.round(192+63*t)+')';
+      // High-key, near-white typography. Use tone-dependent opacity below for facial shading.
+      g.fillStyle='rgb('+Math.round(180+75*t)+','+Math.round(207+48*t)+','+Math.round(239+16*t)+')';
       for(let d=0;d<10;d++){
         const m=metrics[d],inkWidth=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
         const x=d*w+(w-inkWidth)/2+m.actualBoundingBoxLeft;
@@ -333,8 +333,9 @@ if('IntersectionObserver' in window){const links=[...document.querySelectorAll('
         const alpha=silhouette[i+3]/255*bottom*side;
         if(alpha<.055)continue;
         const luminance=(.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2])/255;
-        const tone=Math.pow(clamp((luminance-.035)/.72,0,1),.85);
-        const cell={col,row,digit:randomDigit(),tone:Math.round(tone*(levels-1)),opacity:alpha*(.72+.28*tone)};
+        const tone=Math.pow(clamp((luminance-.035)/.72,0,1),.70);
+        // Keep individual digits light; encode features primarily in their opacity.
+        const cell={col,row,digit:randomDigit(),tone:Math.round(tone*(levels-1)),opacity:alpha*(.48+.52*tone)};
         cells.push(cell);drawCell(cell);
       }
     }
