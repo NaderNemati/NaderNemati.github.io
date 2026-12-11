@@ -136,11 +136,11 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}.navli
    The portrait itself is the optional motion control; no separate button. */
 .hero{grid-template-columns:minmax(0,440px) minmax(0,1fr);gap:44px;min-height:450px}
 .numeric-avatar{position:relative;display:grid;place-items:center;aspect-ratio:auto;width:100%;max-width:440px;isolation:isolate;overflow:visible}
-.numeric-avatar::before{content:"";position:absolute;inset:-9% -8%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(5,11,22,.99) 0%,rgba(5,11,22,.98) 37%,rgba(5,11,22,.91) 53%,rgba(5,11,22,.60) 67%,transparent 84%);}
-.numeric-portrait{position:relative;display:block;width:100%;aspect-ratio:530/600;padding:0;border:0;border-radius:0;background:transparent;overflow:hidden;isolation:isolate;appearance:none;color:inherit;cursor:default}
+.numeric-avatar::before{content:"";position:absolute;inset:-9% -8%;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(5,11,22,.99) 0%,rgba(5,11,22,.99) 43%,rgba(5,11,22,.94) 58%,rgba(5,11,22,.64) 71%,transparent 87%);}
+.numeric-portrait{position:relative;display:block;width:100%;aspect-ratio:448/508;padding:0;border:0;border-radius:0;background:transparent;overflow:hidden;isolation:isolate;appearance:none;color:inherit;cursor:default}
 .numeric-avatar.is-ready .numeric-portrait{cursor:pointer}
 .numeric-portrait:focus-visible{outline:2px solid #a9d8ff;outline-offset:5px;border-radius:12px}
-.numeric-source{position:absolute;width:241.5094%;max-width:none;height:auto;left:-124.5283%;top:-8.3333%;margin:0;display:block;filter:none;mask-image:linear-gradient(to bottom,#000 0%,#000 82%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 82%,transparent 100%)}
+.numeric-source{position:absolute;width:285.7143%;max-width:none;height:auto;left:-157.1429%;top:-12.2047%;margin:0;display:block;filter:none;mask-image:linear-gradient(to bottom,#000 0%,#000 82%,transparent 100%);-webkit-mask-image:linear-gradient(to bottom,#000 0%,#000 82%,transparent 100%)}
 #numeric-portrait-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;visibility:hidden;pointer-events:none}
 .numeric-avatar.is-ready #numeric-portrait-canvas{visibility:visible}
 .numeric-avatar.is-ready .numeric-source{visibility:hidden}
@@ -209,26 +209,25 @@ function revealTarget(){const target=document.getElementById(location.hash.slice
 window.addEventListener('hashchange',revealTarget);revealTarget();
 if('IntersectionObserver' in window){const links=[...document.querySelectorAll('.navlinks a')];const targets=links.map(a=>document.getElementById(a.hash.slice(1))).filter(Boolean);const observer=new IntersectionObserver(entries=>{const active=entries.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];if(active)links.forEach(a=>a.hash==='#'+active.target.id?a.setAttribute('aria-current','location'):a.removeAttribute('aria-current'));},{rootMargin:'-15% 0px -65% 0px'});targets.forEach(t=>observer.observe(t));}
 
-/* Numerical portrait: sample a fixed, head-and-shoulders crop of the local photo.
-   Luminance and silhouette stay constant; only glyph identities change slowly. */
+/* Numerical portrait: integer-pixel grid, measured glyph atlas, stable image-derived tones. */
 (() => {
   'use strict';
-  const figure = document.getElementById('numeric-avatar');
-  const canvas = document.getElementById('numeric-portrait-canvas');
-  const source = figure && figure.querySelector('.numeric-source');
-  const button = document.getElementById('numeric-portrait-control');
-  if (!figure || !canvas || !source || !button) return;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return;
-  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
-  const crop = {x:660,y:50,w:530,h:600};
-  const symbols = '0123456789';
-  const intervalMs = 1100;
-  const changeFraction = .02;
-  let cells = [], cssWidth = 0, cssHeight = 0, cellW = 0, cellH = 0;
-  let timer = null, ready = false, inView = true, userPaused = false, resizeFrame = 0;
-  const randomDigit = () => symbols[Math.floor(Math.random()*symbols.length)];
-  // Trace the foreground subject in source coordinates, not a synthetic face.
+  const figure=document.getElementById('numeric-avatar');
+  const canvas=document.getElementById('numeric-portrait-canvas');
+  const source=figure?.querySelector('.numeric-source');
+  const control=document.getElementById('numeric-portrait-control');
+  if(!figure||!canvas||!source||!control)return;
+  const ctx=canvas.getContext('2d',{alpha:true});
+  if(!ctx)return;
+  const reduce=window.matchMedia('(prefers-reduced-motion: reduce)');
+  const crop={x:704,y:62,w:448,h:508};
+  const intervalMs=1200,changeFraction=.018;
+  const levels=32;
+  let cells=[],atlas=null,cellW=0,cellH=0,offsetX=0,offsetY=0;
+  let timer=null,ready=false,inView=true,userPaused=false,resizeFrame=0;
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const randomDigit=()=>Math.floor(Math.random()*10);
+  const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
   function subjectMask(g, w, h) {
     g.save();
     g.scale(w/crop.w,h/crop.h);
@@ -254,89 +253,118 @@ if('IntersectionObserver' in window){const links=[...document.querySelectorAll('
     g.closePath();
     g.fillStyle='#fff';g.fill();g.restore();
   }
-  function drawCell(c) {
-    const x=c.col*cellW,y=c.row*cellH;
-    ctx.clearRect(x,y,cellW,cellH);
-    ctx.fillStyle=c.color;
-    ctx.fillText(c.glyph,x+cellW/2,y+cellH*.51);
+
+  function makeAtlas(w,h){
+    const sheet=document.createElement('canvas');
+    sheet.width=w*10;sheet.height=h*levels;
+    const g=sheet.getContext('2d',{alpha:true});
+    const family='ui-monospace, SFMono-Regular, Consolas, "Liberation Mono", monospace';
+    let size=Math.floor(h*.90*100)/100;
+    let metrics=[];
+    // Fit all ten glyphs into a common cell, with explicit padding on both axes.
+    for(let i=0;i<20;i++){
+      g.font='500 '+size+'px '+family;
+      metrics=Array.from({length:10},(_,d)=>g.measureText(String(d)));
+      const width=Math.max(...metrics.map(m=>Math.max(m.width,m.actualBoundingBoxLeft+m.actualBoundingBoxRight)));
+      const ascent=Math.max(...metrics.map(m=>m.actualBoundingBoxAscent));
+      const descent=Math.max(...metrics.map(m=>m.actualBoundingBoxDescent));
+      if(width<=w*.78 && ascent+descent<=h*.80)break;
+      size*=.94;
+    }
+    const ascent=Math.max(...metrics.map(m=>m.actualBoundingBoxAscent));
+    const descent=Math.max(...metrics.map(m=>m.actualBoundingBoxDescent));
+    const baseline=(h-ascent-descent)/2+ascent;
+    g.textAlign='left';g.textBaseline='alphabetic';
+    for(let tone=0;tone<levels;tone++){
+      const t=tone/(levels-1);
+      // A restrained blue-to-ivory ramp preserves the face's shadow/highlight contrast.
+      g.fillStyle='rgb('+Math.round(70+185*t)+','+Math.round(127+128*t)+','+Math.round(192+63*t)+')';
+      for(let d=0;d<10;d++){
+        const m=metrics[d],inkWidth=m.actualBoundingBoxLeft+m.actualBoundingBoxRight;
+        const x=d*w+(w-inkWidth)/2+m.actualBoundingBoxLeft;
+        g.save();g.beginPath();g.rect(d*w,tone*h,w,h);g.clip();
+        g.fillText(String(d),x,tone*h+baseline);g.restore();
+      }
+    }
+    return sheet;
   }
-  function build() {
-    if (!source.naturalWidth || !source.naturalHeight) return;
+  function drawCell(c){
+    const x=offsetX+c.col*cellW,y=offsetY+c.row*cellH;
+    // Integer device-pixel rectangles: neighboring cells never erase each other.
+    ctx.clearRect(x,y,cellW,cellH);
+    ctx.globalAlpha=c.opacity;
+    ctx.drawImage(atlas,c.digit*cellW,c.tone*cellH,cellW,cellH,x,y,cellW,cellH);
+    ctx.globalAlpha=1;
+  }
+  function build(){
+    if(!source.naturalWidth||!source.naturalHeight)return;
     const rect=canvas.getBoundingClientRect();
-    if (rect.width<30 || rect.height<30) return;
-    cssWidth=rect.width;cssHeight=rect.height;
-    const dpr=Math.min(window.devicePixelRatio||1,3);
-    canvas.width=Math.round(cssWidth*dpr);canvas.height=Math.round(cssHeight*dpr);
-    const cols=Math.max(68,Math.min(112,Math.round(cssWidth/3.85)));
-    const rows=Math.max(48,Math.round(cssHeight/(cssWidth/cols*1.52)));
-    cellW=cssWidth/cols;cellH=cssHeight/rows;
+    if(rect.width<30||rect.height<30)return;
+    // Render at least 2x even on standard-density screens, then downsample cleanly.
+    const dpr=Math.max(2,Math.min(window.devicePixelRatio||1,3));
+    canvas.width=Math.round(rect.width*dpr);canvas.height=Math.round(rect.height*dpr);
+    const targetCols=clamp(Math.round(rect.width/5.05),56,90);
+    cellW=Math.max(5,Math.floor(canvas.width/targetCols));
+    cellH=Math.max(7,Math.round(cellW*1.48));
+    const cols=Math.floor(canvas.width/cellW),rows=Math.floor(canvas.height/cellH);
+    offsetX=Math.floor((canvas.width-cols*cellW)/2);
+    offsetY=Math.floor((canvas.height-rows*cellH)/2);
     const sample=document.createElement('canvas'),mask=document.createElement('canvas');
     sample.width=mask.width=cols;sample.height=mask.height=rows;
     const sg=sample.getContext('2d',{willReadFrequently:true}),mg=mask.getContext('2d',{willReadFrequently:true});
-    if(!sg||!mg) return;
+    if(!sg||!mg)return;
     const sx=source.naturalWidth/1280,sy=source.naturalHeight/1229;
+    sg.imageSmoothingEnabled=true;sg.imageSmoothingQuality='high';
     sg.drawImage(source,crop.x*sx,crop.y*sy,crop.w*sx,crop.h*sy,0,0,cols,rows);
     subjectMask(mg,cols,rows);
     const pixels=sg.getImageData(0,0,cols,rows).data;
     const silhouette=mg.getImageData(0,0,cols,rows).data;
-    cells=[];
-    ctx.setTransform(canvas.width/cssWidth,0,0,canvas.height/cssHeight,0,0);
-    ctx.clearRect(0,0,cssWidth,cssHeight);
-    const fontSize=Math.min(cellW/.64,cellH*.94);
-    ctx.font='700 '+fontSize.toFixed(2)+'px ui-monospace, SFMono-Regular, Consolas, monospace';
-    ctx.textAlign='center';ctx.textBaseline='middle';
+    atlas=makeAtlas(cellW,cellH);
+    ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=false;
+    ctx.clearRect(0,0,canvas.width,canvas.height);cells=[];
     for(let row=0;row<rows;row++){
       const v=(row+.5)/rows;
-      const fade=1-Math.pow(Math.max(0,(v-.80)/.20),1.3);
+      const bottom=1-smoothstep(.72,1,v);
       for(let col=0;col<cols;col++){
-        const i=(row*cols+col)*4;
-        const alpha=silhouette[i+3]/255*fade;
-        if(alpha<.08) continue;
+        const u=(col+.5)/cols,i=(row*cols+col)*4;
+        // Feather cropped shoulders only; the hair and facial contour remain crisp.
+        const shoulders=smoothstep(.45,.70,v);
+        const side=1-shoulders*(1-smoothstep(0,.13,Math.min(u,1-u)));
+        const alpha=silhouette[i+3]/255*bottom*side;
+        if(alpha<.055)continue;
         const luminance=(.2126*pixels[i]+.7152*pixels[i+1]+.0722*pixels[i+2])/255;
-        // Lift shadows without flattening the facial features: dark blue to ice-white.
-        const tone=Math.max(0,Math.min(1,(luminance-.025)/.78));
-        const t=Math.pow(tone,.70);
-        const r=Math.round(102+153*t),g=Math.round(164+91*t),b=Math.round(232+23*t);
-        const opacity=Math.min(1,alpha*(.62+.38*Math.pow(t,.65)));
-        const cell={col,row,glyph:randomDigit(),color:'rgba('+r+','+g+','+b+','+opacity.toFixed(3)+')'};
+        const tone=Math.pow(clamp((luminance-.035)/.72,0,1),.85);
+        const cell={col,row,digit:randomDigit(),tone:Math.round(tone*(levels-1)),opacity:alpha*(.72+.28*tone)};
         cells.push(cell);drawCell(cell);
       }
     }
-    if(!cells.length) return;
-    ready=true;figure.classList.add('is-ready');
-    syncMotion();
-  }
-  function tick() {
     if(!cells.length)return;
-    const count=Math.max(1,Math.round(cells.length*changeFraction));
-    for(let i=0;i<count;i++){
-      const c=cells[Math.floor(Math.random()*cells.length)];
-      const current=c.glyph;
-      do {c.glyph=randomDigit();} while(c.glyph===current);
-      drawCell(c);
-    }
+    ready=true;figure.classList.add('is-ready');syncMotion();
   }
-  function syncMotion() {
+  function tick(){
+    if(!cells.length)return;
+    // Sample distinct cells; character positions, widths, tones and opacity never change.
+    const selected=new Set(),count=Math.max(1,Math.round(cells.length*changeFraction));
+    while(selected.size<count)selected.add(Math.floor(Math.random()*cells.length));
+    for(const i of selected){const c=cells[i];c.digit=(c.digit+1+Math.floor(Math.random()*9))%10;drawCell(c);}
+  }
+  function syncMotion(){
     const paused=userPaused||reduce.matches;
-    button.setAttribute('aria-pressed',String(paused));
-    button.setAttribute('aria-label',reduce.matches?'Static numerical portrait of Nader Nemati':paused?'Numerical portrait of Nader Nemati; press to resume animation':'Animated numerical portrait of Nader Nemati; press to pause');
-    button.title=reduce.matches?'Numerical portrait (reduced motion)':paused?'Click portrait to resume animation':'Click portrait to pause animation';
-    // Keep the portrait static for visitors who prefer reduced motion.
+    control.setAttribute('aria-pressed',String(paused));
+    control.setAttribute('aria-label',reduce.matches?'Static numerical portrait of Nader Nemati':paused?'Numerical portrait of Nader Nemati; press to resume animation':'Animated numerical portrait of Nader Nemati; press to pause');
+    control.title=reduce.matches?'Numerical portrait (reduced motion)':paused?'Click portrait to resume animation':'Click portrait to pause animation';
     const shouldRun=ready&&!paused&&inView&&!document.hidden;
     if(shouldRun&&timer===null)timer=window.setInterval(tick,intervalMs);
     if(!shouldRun&&timer!==null){window.clearInterval(timer);timer=null;}
   }
   function safeBuild(){try{build();}catch(e){if(timer!==null){window.clearInterval(timer);timer=null;}ready=false;figure.classList.remove('is-ready');}}
   function queueBuild(){if(resizeFrame)cancelAnimationFrame(resizeFrame);resizeFrame=requestAnimationFrame(()=>{resizeFrame=0;safeBuild();});}
-  button.addEventListener('click',()=>{if(!ready||reduce.matches)return;userPaused=!userPaused;syncMotion();});
+  control.addEventListener('click',()=>{if(!ready||reduce.matches)return;userPaused=!userPaused;syncMotion();});
   document.addEventListener('visibilitychange',syncMotion);
-  if(reduce.addEventListener)reduce.addEventListener('change',syncMotion);
-  else if(reduce.addListener)reduce.addListener(syncMotion);
+  if(reduce.addEventListener)reduce.addEventListener('change',syncMotion);else if(reduce.addListener)reduce.addListener(syncMotion);
   if('IntersectionObserver' in window)new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;syncMotion();},{threshold:.05}).observe(figure);
-  if('ResizeObserver' in window)new ResizeObserver(queueBuild).observe(canvas);
-  else window.addEventListener('resize',queueBuild,{passive:true});
-  if(source.complete&&source.naturalWidth)queueBuild();
-  else source.addEventListener('load',queueBuild,{once:true});
+  if('ResizeObserver' in window)new ResizeObserver(queueBuild).observe(canvas);else window.addEventListener('resize',queueBuild,{passive:true});
+  if(source.complete&&source.naturalWidth)queueBuild();else source.addEventListener('load',queueBuild,{once:true});
 })();
 
 </script></body></html>
